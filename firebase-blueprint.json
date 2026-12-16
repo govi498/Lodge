@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "LodgeSettings": {
+      "title": "LodgeSettings",
+      "description": "Hotel Orange profile, invoice numbering, and automatic tax preset settings for a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner user UID."
+        },
+        "lodgeName": {
+          "type": "string",
+          "description": "Name of the lodge printed on receipts (default Hotel Orange)."
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Short hospitality tagline printed under the lodge name."
+        },
+        "address": {
+          "type": "string",
+          "description": "Lodge street address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Lodge contact phone number."
+        },
+        "email": {
+          "type": "string",
+          "description": "Lodge contact email."
+        },
+        "taxRegistrationNumber": {
+          "type": "string",
+          "description": "GSTIN or local tax registration ID."
+        },
+        "currencySymbol": {
+          "type": "string",
+          "description": "Currency symbol used across invoices and printed receipts."
+        },
+        "invoicePrefix": {
+          "type": "string",
+          "description": "Prefix for generated invoice numbers."
+        },
+        "nextInvoiceNumber": {
+          "type": "integer",
+          "description": "Sequential counter for the next invoice."
+        },
+        "autoTaxMode": {
+          "type": "string",
+          "enum": ["AUTO_SLAB", "AUTO_FIXED"],
+          "description": "Default automatic tax strategy."
+        },
+        "autoCgstPercent": {
+          "type": "number",
+          "description": "Default automatic CGST or primary tax percentage."
+        },
+        "autoSgstPercent": {
+          "type": "number",
+          "description": "Default automatic SGST or secondary tax percentage."
+        },
+        "autoServiceChargePercent": {
+          "type": "number",
+          "description": "Default automatic service charge or city tax percentage."
+        },
+        "footerNote": {
+          "type": "string",
+          "description": "Receipt footer message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "lodgeName",
+        "currencySymbol",
+        "invoicePrefix",
+        "nextInvoiceNumber",
+        "autoTaxMode",
+        "autoCgstPercent",
+        "autoSgstPercent",
+        "autoServiceChargePercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Guest stay invoice and printable receipt for Hotel Orange.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner user UID."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "description": "Human-readable invoice identifier."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Guest full name."
+        },
+        "guestPhone": {
+          "type": "string",
+          "description": "Guest phone number."
+        },
+        "guestEmail": {
+          "type": "string",
+          "description": "Guest email address."
+        },
+        "guestTaxId": {
+          "type": "string",
+          "description": "Optional guest GSTIN or business tax ID."
+        },
+        "roomNumber": {
+          "type": "string",
+          "description": "Lodge room number."
+        },
+        "roomType": {
+          "type": "string",
+          "description": "Room category."
+        },
+        "checkInDateMillis": {
+          "type": "integer",
+          "description": "Check-in epoch milliseconds."
+        },
+        "checkOutDateMillis": {
+          "type": "integer",
+          "description": "Check-out epoch milliseconds."
+        },
+        "nights": {
+          "type": "integer",
+          "description": "Number of nights billed."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of itemized stay and service charges (max 30)."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Sum of all line item totals before discount."
+        },
+        "discountPercent": {
+          "type": "number",
+          "description": "Optional discount percentage."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "Computed discount amount."
+        },
+        "taxableAmount": {
+          "type": "number",
+          "description": "Amount subject to tax calculation."
+        },
+        "taxMode": {
+          "type": "string",
+          "enum": ["AUTO_SLAB", "AUTO_FIXED", "MANUAL", "EXEMPT"],
+          "description": "Whether tax was computed automatically, manually customized, or exempted."
+        },
+        "taxInclusive": {
+          "type": "boolean",
+          "description": "Whether item prices include taxes."
+        },
+        "taxLines": {
+          "type": "array",
+          "description": "Bounded list of tax breakdown lines (max 10)."
+        },
+        "totalTaxAmount": {
+          "type": "number",
+          "description": "Total tax calculated."
+        },
+        "grandTotal": {
+          "type": "number",
+          "description": "Final payable amount."
+        },
+        "amountPaid": {
+          "type": "number",
+          "description": "Amount received from guest."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["PAID", "PARTIAL", "PENDING"],
+          "description": "Payment settlement status."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["CASH", "UPI", "CARD", "BANK_TRANSFER"],
+          "description": "Payment method used."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Receipt notes or remarks."
+        },
+        "lodgeNameSnapshot": {
+          "type": "string",
+          "description": "Lodge name captured on the receipt."
+        },
+        "lodgeAddressSnapshot": {
+          "type": "string",
+          "description": "Lodge address captured on the receipt."
+        },
+        "lodgePhoneSnapshot": {
+          "type": "string",
+          "description": "Lodge phone captured on the receipt."
+        },
+        "lodgeTaxIdSnapshot": {
+          "type": "string",
+          "description": "Lodge tax registration captured on the receipt."
+        },
+        "currencySymbol": {
+          "type": "string",
+          "description": "Currency symbol captured on the receipt."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when invoice was created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when invoice was updated (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "invoiceNumber",
+        "guestName",
+        "items",
+        "subtotal",
+        "discountPercent",
+        "discountAmount",
+        "taxableAmount",
+        "taxMode",
+        "taxInclusive",
+        "taxLines",
+        "totalTaxAmount",
+        "grandTotal",
+        "amountPaid",
+        "paymentStatus",
+        "paymentMethod",
+        "lodgeNameSnapshot",
+        "currencySymbol",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/LodgeSettings" },
+      "description": "User-scoped lodge profile and tax preset settings."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "User-scoped guest invoices and printable receipts."
+    }
+  }
+}

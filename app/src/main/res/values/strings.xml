@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Hotel Orange</string>
+    <string name="auth_subtitle">Boutique Lodge Billing &amp; Receipt Studio</string>
+    <string name="auth_description">Sign in with your Google account to create tax-ready lodge invoices, customize manual or automatic taxes, and print official receipts.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="tab_invoices">Invoices</string>
+    <string name="tab_new_bill">New Bill</string>
+    <string name="tab_lodge_tax">Lodge &amp; Tax</string>
+    <string name="new_invoice">New Invoice</string>
+    <string name="edit_invoice">Edit Invoice</string>
+    <string name="save_invoice">Save Invoice</string>
+    <string name="save_and_preview">Save &amp; Preview Receipt</string>
+    <string name="print_receipt">Print A4 Bill</string>
+    <string name="share_pdf">Share A4 PDF</string>
+    <string name="a4_print_ready">A4 Size (210 × 297 mm) • Printer Ready</string>
+    <string name="receipt_preview">Receipt Preview</string>
+    <string name="tax_mode_auto_slab">Auto Slab</string>
+    <string name="tax_mode_auto_fixed">Auto Fixed</string>
+    <string name="tax_mode_manual">Manual Tax</string>
+    <string name="tax_mode_exempt">No Tax</string>
+    <string name="empty_invoices_title">No invoices yet</string>
+    <string name="empty_invoices_subtitle">Create your first Hotel Orange guest invoice with automatic or manual tax calculation.</string>
+    <string name="retry">Retry</string>
+    <string name="lodge_banner_desc">Hotel Orange boutique courtyard</string>
+    <string name="lodge_crest_desc">Hotel Orange crest</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Hotel Orange",
+  "description": "Invoice and receipt generator for Hotel Orange with automatic and manual tax calculation and PDF receipt printing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

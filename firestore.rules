@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLodgeSettings(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.lodgeName is string && data.lodgeName.size() >= 1 && data.lodgeName.size() <= 80 &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 120)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 80)) &&
+             (!('taxRegistrationNumber' in data) || (data.taxRegistrationNumber is string && data.taxRegistrationNumber.size() <= 40)) &&
+             data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 6 &&
+             data.invoicePrefix is string && data.invoicePrefix.size() >= 1 && data.invoicePrefix.size() <= 12 &&
+             data.nextInvoiceNumber is int && data.nextInvoiceNumber >= 1 && data.nextInvoiceNumber <= 9999999 &&
+             data.autoTaxMode in ['AUTO_SLAB', 'AUTO_FIXED'] &&
+             data.autoCgstPercent is number && data.autoCgstPercent >= 0 && data.autoCgstPercent <= 50 &&
+             data.autoSgstPercent is number && data.autoSgstPercent >= 0 && data.autoSgstPercent <= 50 &&
+             data.autoServiceChargePercent is number && data.autoServiceChargePercent >= 0 && data.autoServiceChargePercent <= 50 &&
+             (!('footerNote' in data) || (data.footerNote is string && data.footerNote.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInvoice(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 32 &&
+             data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 100 &&
+             (!('guestPhone' in data) || (data.guestPhone is string && data.guestPhone.size() <= 40)) &&
+             (!('guestEmail' in data) || (data.guestEmail is string && data.guestEmail.size() <= 80)) &&
+             (!('guestTaxId' in data) || (data.guestTaxId is string && data.guestTaxId.size() <= 60)) &&
+             (!('roomNumber' in data) || (data.roomNumber is string && data.roomNumber.size() <= 30)) &&
+             (!('roomType' in data) || (data.roomType is string && data.roomType.size() <= 50)) &&
+             (!('checkInDateMillis' in data) || (data.checkInDateMillis is int && data.checkInDateMillis >= 0)) &&
+             (!('checkOutDateMillis' in data) || (data.checkOutDateMillis is int && data.checkOutDateMillis >= 0)) &&
+             (!('nights' in data) || (data.nights is int && data.nights >= 0 && data.nights <= 365)) &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && data.items[0] is map &&
+             data.subtotal is number && data.subtotal >= 0 &&
+             data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100 &&
+             data.discountAmount is number && data.discountAmount >= 0 &&
+             data.taxableAmount is number && data.taxableAmount >= 0 &&
+             data.taxMode in ['AUTO_SLAB', 'AUTO_FIXED', 'MANUAL', 'EXEMPT'] &&
+             data.taxInclusive is bool &&
+             data.taxLines is list && data.taxLines.size() <= 10 && (data.taxLines.size() == 0 || data.taxLines[0] is map) &&
+             data.totalTaxAmount is number && data.totalTaxAmount >= 0 &&
+             data.grandTotal is number && data.grandTotal >= 0 &&
+             data.amountPaid is number && data.amountPaid >= 0 &&
+             data.paymentStatus in ['PAID', 'PARTIAL', 'PENDING'] &&
+             data.paymentMethod in ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.lodgeNameSnapshot is string && data.lodgeNameSnapshot.size() >= 1 && data.lodgeNameSnapshot.size() <= 80 &&
+             (!('lodgeAddressSnapshot' in data) || (data.lodgeAddressSnapshot is string && data.lodgeAddressSnapshot.size() <= 200)) &&
+             (!('lodgePhoneSnapshot' in data) || (data.lodgePhoneSnapshot is string && data.lodgePhoneSnapshot.size() <= 40)) &&
+             (!('lodgeTaxIdSnapshot' in data) || (data.lodgeTaxIdSnapshot is string && data.lodgeTaxIdSnapshot.size() <= 40)) &&
+             data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 6 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'lodgeName', 'currencySymbol', 'invoicePrefix',
+                         'nextInvoiceNumber', 'autoTaxMode', 'autoCgstPercent',
+                         'autoSgstPercent', 'autoServiceChargePercent', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'lodgeName', 'tagline', 'address', 'phone', 'email',
+                         'taxRegistrationNumber', 'currencySymbol', 'invoicePrefix',
+                         'nextInvoiceNumber', 'autoTaxMode', 'autoCgstPercent',
+                         'autoSgstPercent', 'autoServiceChargePercent', 'footerNote',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLodgeSettings(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidLodgeSettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'lodgeName', 'tagline', 'address', 'phone', 'email',
+                         'taxRegistrationNumber', 'currencySymbol', 'invoicePrefix',
+                         'nextInvoiceNumber', 'autoTaxMode', 'autoCgstPercent',
+                         'autoSgstPercent', 'autoServiceChargePercent', 'footerNote',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+
+    match /users/{userId}/invoices/{invoiceId} {
+      allow get: if isOwner(userId) && isValidId(invoiceId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(invoiceId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'invoiceNumber', 'guestName', 'items', 'subtotal',
+                         'discountPercent', 'discountAmount', 'taxableAmount',
+                         'taxMode', 'taxInclusive', 'taxLines', 'totalTaxAmount',
+                         'grandTotal', 'amountPaid', 'paymentStatus', 'paymentMethod',
+                         'lodgeNameSnapshot', 'currencySymbol', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'invoiceNumber', 'guestName', 'guestPhone', 'guestEmail',
+                         'guestTaxId', 'roomNumber', 'roomType', 'checkInDateMillis',
+                         'checkOutDateMillis', 'nights', 'items', 'subtotal',
+                         'discountPercent', 'discountAmount', 'taxableAmount',
+                         'taxMode', 'taxInclusive', 'taxLines', 'totalTaxAmount',
+                         'grandTotal', 'amountPaid', 'paymentStatus', 'paymentMethod',
+                         'notes', 'lodgeNameSnapshot', 'lodgeAddressSnapshot',
+                         'lodgePhoneSnapshot', 'lodgeTaxIdSnapshot', 'currencySymbol',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidInvoice(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(invoiceId) &&
+                       isValidInvoice(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'invoiceNumber', 'guestName', 'guestPhone', 'guestEmail',
+                         'guestTaxId', 'roomNumber', 'roomType', 'checkInDateMillis',
+                         'checkOutDateMillis', 'nights', 'items', 'subtotal',
+                         'discountPercent', 'discountAmount', 'taxableAmount',
+                         'taxMode', 'taxInclusive', 'taxLines', 'totalTaxAmount',
+                         'grandTotal', 'amountPaid', 'paymentStatus', 'paymentMethod',
+                         'notes', 'lodgeNameSnapshot', 'lodgeAddressSnapshot',
+                         'lodgePhoneSnapshot', 'lodgeTaxIdSnapshot', 'currencySymbol',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(invoiceId);
+    }
+  }
+}
