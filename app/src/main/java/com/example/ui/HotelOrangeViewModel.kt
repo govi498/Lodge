@@ -502,6 +502,7 @@ class HotelOrangeViewModel(
             lodgeNameSnapshot = settings.lodgeName.ifBlank { "Hotel Orange" },
             lodgeAddressSnapshot = settings.address,
             lodgePhoneSnapshot = settings.phone,
+            lodgeMapLinkSnapshot = settings.mapLink,
             lodgeTaxIdSnapshot = settings.taxRegistrationNumber,
             currencySymbol = settings.currencySymbol.ifBlank { "₹" },
             createdAtMillis = draft.existingCreatedAtMillis

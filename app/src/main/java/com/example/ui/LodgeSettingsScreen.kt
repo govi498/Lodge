@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.Bed
@@ -42,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,10 +65,13 @@ fun LodgeSettingsScreen(
     onSaveSettings: (LodgeSettings) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     var lodgeName by remember(settings) { mutableStateOf(settings.lodgeName) }
     var tagline by remember(settings) { mutableStateOf(settings.tagline) }
     var address by remember(settings) { mutableStateOf(settings.address) }
     var phone by remember(settings) { mutableStateOf(settings.phone) }
+    var mapLink by remember(settings) { mutableStateOf(settings.mapLink) }
     var email by remember(settings) { mutableStateOf(settings.email) }
     var taxReg by remember(settings) { mutableStateOf(settings.taxRegistrationNumber) }
     var currencySymbol by remember(settings) { mutableStateOf(settings.currencySymbol) }
@@ -141,8 +148,42 @@ fun LodgeSettingsScreen(
                             value = address,
                             onValueChange = { address = it.take(200) },
                             label = { Text("Lodge Address") },
-                            maxLines = 2,
-                            modifier = Modifier.fillMaxWidth()
+                            maxLines = 3,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_lodge_address_input")
+                        )
+                        OutlinedTextField(
+                            value = mapLink,
+                            onValueChange = { mapLink = it.take(240) },
+                            label = { Text("Google Maps / Address Link") },
+                            placeholder = { Text("https://maps.app.goo.gl/...") },
+                            singleLine = true,
+                            trailingIcon = {
+                                if (mapLink.trim().isNotEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            runCatching { uriHandler.openUri(mapLink.trim()) }
+                                                .onFailure {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Unable to open map link",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                        },
+                                        modifier = Modifier.testTag("settings_open_map_link_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                            contentDescription = "Open map link"
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_lodge_map_link_input")
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedTextField(
@@ -150,7 +191,9 @@ fun LodgeSettingsScreen(
                                 onValueChange = { phone = it.take(40) },
                                 label = { Text("Phone") },
                                 singleLine = true,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("settings_lodge_phone_input")
                             )
                             OutlinedTextField(
                                 value = taxReg,
@@ -267,6 +310,7 @@ fun LodgeSettingsScreen(
                             tagline = tagline.trim(),
                             address = address.trim(),
                             phone = phone.trim(),
+                            mapLink = mapLink.trim(),
                             email = email.trim(),
                             taxRegistrationNumber = taxReg.trim(),
                             currencySymbol = currencySymbol.ifBlank { "₹" },
@@ -305,6 +349,7 @@ fun LodgeSettingsScreen(
                     tagline = tagline.trim(),
                     address = address.trim(),
                     phone = phone.trim(),
+                    mapLink = mapLink.trim(),
                     email = email.trim(),
                     taxRegistrationNumber = taxReg.trim(),
                     currencySymbol = currencySymbol.ifBlank { "₹" },

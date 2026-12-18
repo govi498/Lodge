@@ -30,6 +30,7 @@ data class LodgeSettingsEntity(
     val tagline: String,
     val address: String,
     val phone: String,
+    val mapLink: String,
     val email: String,
     val taxRegistrationNumber: String,
     val currencySymbol: String,
@@ -75,6 +76,7 @@ data class InvoiceEntity(
     val lodgeNameSnapshot: String,
     val lodgeAddressSnapshot: String,
     val lodgePhoneSnapshot: String,
+    val lodgeMapLinkSnapshot: String,
     val lodgeTaxIdSnapshot: String,
     val currencySymbol: String,
     val createdAtMillis: Long,
@@ -236,7 +238,7 @@ interface LodgeSettingsDao {
 
 @Database(
     entities = [InvoiceEntity::class, LodgeSettingsEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(InvoiceTypeConverters::class)
@@ -256,6 +258,26 @@ abstract class HotelOrangeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE lodge_settings ADD COLUMN mapLink TEXT NOT NULL DEFAULT 'https://maps.app.goo.gl/kSfxBTipb6oZXjth8'"
+                )
+                db.execSQL(
+                    "ALTER TABLE invoices ADD COLUMN lodgeMapLinkSnapshot TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "UPDATE lodge_settings SET address = 'MIDC Chandasing corner, Tirupatinagar, Nanded, Tuppa, Maharashtra 431603' WHERE address = '' OR address = 'MG Road, City Center'"
+                )
+                db.execSQL(
+                    "UPDATE lodge_settings SET phone = '09373735126' WHERE phone = ''"
+                )
+                db.execSQL(
+                    "UPDATE lodge_settings SET mapLink = 'https://maps.app.goo.gl/kSfxBTipb6oZXjth8' WHERE mapLink = ''"
+                )
+            }
+        }
+
         fun getInstance(context: Context): HotelOrangeDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -263,7 +285,7 @@ abstract class HotelOrangeDatabase : RoomDatabase() {
                     HotelOrangeDatabase::class.java,
                     "hotel_orange_db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -277,6 +299,7 @@ fun LodgeSettingsEntity.toDomain(): LodgeSettings = LodgeSettings(
     tagline = tagline,
     address = address,
     phone = phone,
+    mapLink = mapLink,
     email = email,
     taxRegistrationNumber = taxRegistrationNumber,
     currencySymbol = currencySymbol,
@@ -298,6 +321,7 @@ fun LodgeSettings.toEntity(): LodgeSettingsEntity = LodgeSettingsEntity(
     tagline = tagline,
     address = address,
     phone = phone,
+    mapLink = mapLink,
     email = email,
     taxRegistrationNumber = taxRegistrationNumber,
     currencySymbol = currencySymbol,
@@ -342,6 +366,7 @@ fun InvoiceEntity.toDomain(): Invoice = Invoice(
     lodgeNameSnapshot = lodgeNameSnapshot,
     lodgeAddressSnapshot = lodgeAddressSnapshot,
     lodgePhoneSnapshot = lodgePhoneSnapshot,
+    lodgeMapLinkSnapshot = lodgeMapLinkSnapshot,
     lodgeTaxIdSnapshot = lodgeTaxIdSnapshot,
     currencySymbol = currencySymbol,
     createdAtMillis = createdAtMillis,
@@ -377,6 +402,7 @@ fun Invoice.toEntity(resolvedId: String): InvoiceEntity = InvoiceEntity(
     lodgeNameSnapshot = lodgeNameSnapshot,
     lodgeAddressSnapshot = lodgeAddressSnapshot,
     lodgePhoneSnapshot = lodgePhoneSnapshot,
+    lodgeMapLinkSnapshot = lodgeMapLinkSnapshot,
     lodgeTaxIdSnapshot = lodgeTaxIdSnapshot,
     currencySymbol = currencySymbol,
     createdAtMillis = createdAtMillis,

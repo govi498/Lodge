@@ -1,8 +1,10 @@
 package com.example.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -41,17 +44,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.TaxCalculator
@@ -84,6 +92,8 @@ fun ReceiptPreviewScreen(
 ) {
     BackHandler(onBack = onBack)
 
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val currency = invoice.currencySymbol.ifBlank { settings.currencySymbol.ifBlank { "₹" } }
     val status = PaymentStatus.fromCode(invoice.paymentStatus)
     val taxMode = TaxMode.fromCode(invoice.taxMode)
@@ -328,9 +338,10 @@ fun ReceiptPreviewScreen(
 
                             val lodgeAddress = invoice.lodgeAddressSnapshot.ifBlank { settings.address }
                             val lodgePhone = invoice.lodgePhoneSnapshot.ifBlank { settings.phone }
+                            val lodgeMapLink = invoice.lodgeMapLinkSnapshot.ifBlank { settings.mapLink }
                             val lodgeTaxId = invoice.lodgeTaxIdSnapshot.ifBlank { settings.taxRegistrationNumber }
-                            if (lodgeAddress.isNotBlank() || lodgePhone.isNotBlank() || lodgeTaxId.isNotBlank()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            if (lodgeAddress.isNotBlank() || lodgePhone.isNotBlank() || lodgeTaxId.isNotBlank() || lodgeMapLink.isNotBlank()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     if (lodgeAddress.isNotBlank()) {
                                         Text(
                                             text = lodgeAddress,
@@ -348,6 +359,43 @@ fun ReceiptPreviewScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                    }
+                                    if (lodgeMapLink.isNotBlank()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .clickable {
+                                                    runCatching { uriHandler.openUri(lodgeMapLink.trim()) }
+                                                        .onFailure {
+                                                            Toast.makeText(
+                                                                context,
+                                                                "Unable to open map link",
+                                                                Toast.LENGTH_SHORT
+                                                            ).show()
+                                                        }
+                                                }
+                                                .padding(vertical = 4.dp)
+                                                .testTag("receipt_map_link"),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.LocationOn,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = lodgeMapLink,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    textDecoration = TextDecoration.Underline
+                                                ),
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }

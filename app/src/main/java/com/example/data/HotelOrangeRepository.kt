@@ -28,6 +28,7 @@ class HotelOrangeRepository(
                 tagline = settings.tagline.trim().take(120),
                 address = settings.address.trim().take(200),
                 phone = settings.phone.trim().take(40),
+                mapLink = settings.mapLink.trim().take(240),
                 email = settings.email.trim().take(80),
                 taxRegistrationNumber = settings.taxRegistrationNumber.trim().take(40),
                 currencySymbol = settings.currencySymbol.trim().ifEmpty { "₹" }.take(6),

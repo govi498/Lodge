@@ -364,7 +364,7 @@ object ReceiptPdfGenerator {
 
         val addr = invoice.lodgeAddressSnapshot.ifBlank { settings.address }
         if (addr.isNotBlank()) {
-            val addrLines = wrapText(addr, subtitlePaint, leftMaxWidth, maxLines = 2)
+            val addrLines = wrapText(addr, subtitlePaint, leftMaxWidth, maxLines = 3)
             addrLines.forEach { line ->
                 canvas?.drawText(line, margin, leftY, subtitlePaint)
                 leftY += 12f
@@ -379,6 +379,14 @@ object ReceiptPdfGenerator {
         if (contactLine.isNotBlank()) {
             val contactLines = wrapText(contactLine, subtitlePaint, leftMaxWidth, maxLines = 2)
             contactLines.forEach { line ->
+                canvas?.drawText(line, margin, leftY, subtitlePaint)
+                leftY += 12f
+            }
+        }
+        val mapLink = invoice.lodgeMapLinkSnapshot.ifBlank { settings.mapLink }
+        if (mapLink.isNotBlank()) {
+            val mapLines = wrapText("Map: $mapLink", subtitlePaint, leftMaxWidth, maxLines = 2)
+            mapLines.forEach { line ->
                 canvas?.drawText(line, margin, leftY, subtitlePaint)
                 leftY += 12f
             }

@@ -1,10 +1,15 @@
 package com.example.ui
 
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,13 +26,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
@@ -61,10 +69,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -189,6 +200,14 @@ fun InvoicesDashboardScreen(
                                     tagline = settings.tagline.ifBlank { "Boutique Lodge & Hospitality" },
                                     invoiceCount = allInvoices.size,
                                     onCreateNewInvoice = onCreateNewInvoice
+                                )
+                            }
+
+                            item {
+                                LodgeAddressBar(
+                                    address = settings.address,
+                                    phone = settings.phone,
+                                    mapLink = settings.mapLink
                                 )
                             }
 
@@ -438,6 +457,164 @@ private fun HotelHeaderBanner(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("New Bill")
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LodgeAddressBar(
+    address: String,
+    phone: String,
+    mapLink: String
+) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val cleanAddress = address.trim()
+    val cleanPhone = phone.trim()
+    val cleanMapLink = mapLink.trim()
+
+    if (cleanAddress.isBlank() && cleanPhone.isBlank() && cleanMapLink.isBlank()) return
+
+    val openMaps: () -> Unit = {
+        if (cleanMapLink.isNotBlank()) {
+            runCatching { uriHandler.openUri(cleanMapLink) }
+                .onFailure {
+                    Toast.makeText(context, "Unable to open map link", Toast.LENGTH_SHORT).show()
+                }
+        }
+    }
+    val dialPhone: () -> Unit = {
+        if (cleanPhone.isNotBlank()) {
+            runCatching { uriHandler.openUri("tel:$cleanPhone") }
+                .onFailure {
+                    Toast.makeText(context, "Unable to open dialer", Toast.LENGTH_SHORT).show()
+                }
+        }
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("lodge_address_bar"),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (cleanAddress.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = "Lodge Address",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(18.dp)
+                    )
+                    Text(
+                        text = cleanAddress,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            if (cleanMapLink.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                        .clickable(onClick = openMaps)
+                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                        .testTag("lodge_address_map_link_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = cleanMapLink,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            textDecoration = TextDecoration.Underline
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Open Map",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = "Open Google Maps location",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            if (cleanPhone.isNotBlank() || cleanMapLink.isNotBlank()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (cleanPhone.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = dialPhone,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("lodge_address_phone_button"),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Call,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = cleanPhone,
+                                style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily)
+                            )
+                        }
+                    }
+                    if (cleanMapLink.isNotBlank()) {
+                        Button(
+                            onClick = openMaps,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("lodge_address_map_button"),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Directions")
+                        }
+                    }
                 }
             }
         }
